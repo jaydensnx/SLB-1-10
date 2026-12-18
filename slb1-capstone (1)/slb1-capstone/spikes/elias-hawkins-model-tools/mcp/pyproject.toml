@@ -1,0 +1,19 @@
+[project]
+name = "spike-mcp"
+version = "0.1.0"
+description = "Minimal MCP server and llama.cpp tool-call spike harness"
+readme = "README.md"
+authors = [
+    { name = "ehawkins", email = "eliasahawkins@gmail.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "mcp>=2.3.0",
+]
+
+[project.scripts]
+spike-mcp = "spike_mcp.server:main"
+
+[build-system]
+requires = ["uv_build>=0.12.6,<0.13.0"]
+build-backend = "uv_build"
