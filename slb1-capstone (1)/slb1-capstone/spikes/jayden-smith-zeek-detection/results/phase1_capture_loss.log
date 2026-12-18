@@ -1,4 +1,0 @@
-{"ts":1794355818.080898,"ts_delta":60.00078797340393,"peer":"zeek","gaps":0,"acks":4,"percent_lost":0.0}
-{"ts":1794356718.081544,"ts_delta":900.0006458759308,"peer":"zeek","gaps":0,"acks":935,"percent_lost":0.0}
-{"ts":1794357618.082146,"ts_delta":900.0006020069122,"peer":"zeek","gaps":3493,"acks":4006,"percent_lost":87.19420868696955}
-{"ts":1794358404.537777,"ts_delta":786.4556310176849,"peer":"zeek","gaps":0,"acks":153,"percent_lost":0.0}

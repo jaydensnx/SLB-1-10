@@ -1,9 +1,0 @@
-{
-  "mcpServers": {
-    "spike": {
-      "command": "uv",
-      "args": ["run", "--directory", ".", "spike-mcp"],
-      "cwd": "."
-    }
-  }
-}

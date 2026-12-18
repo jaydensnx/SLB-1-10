@@ -1,6 +1,0 @@
-ts_start,ts_end,type,description
-1794357103,1794357106,port_scan,nmap TCP connect ports 1-1000
-1794357196,1794357196,conn_burst,200 rapid connects to closed port 4444
-1794357286,1794357286,odd_port_probe,probe of 5 uncommon ports
-1794357376,1794357386,port_scan_wide,nmap TCP connect ports 1-5000
-1794357476,1794357477,tls_bulk,3x 50 MB transfer over HTTPS
