@@ -1,4 +1,4 @@
-# SLB-1: Self-hosted CVE triage and network-traffic analysis
+# SLB-1: AI Systems Engineering Platform
 
 IT 444 Capstone Project Design, Fall 2026, James Madison University
 Team 10: Jayden Smith, Elias Hawkins, Zach Ceniccola
