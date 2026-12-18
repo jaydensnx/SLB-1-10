@@ -1,0 +1,13 @@
+event                       expected src             MB     dur_s   tls      cipher                    sni   established
+benign_backup               benign   192.168.56.11   50.1   0.11    TLSv13   TLS_AES_256_GCM_SHA384    -     True
+benign_backup               benign   192.168.56.11   50.1   0.09    TLSv13   TLS_AES_256_GCM_SHA384    -     True
+benign_backup               benign   192.168.56.11   50.1   0.1     TLSv13   TLS_AES_256_GCM_SHA384    -     True
+exfil_after_bruteforce      anomaly  192.168.56.10   50.1   0.1     TLSv13   TLS_AES_256_GCM_SHA384    -     True
+exfil_after_bruteforce      anomaly  192.168.56.10   50.1   0.09    TLSv13   TLS_AES_256_GCM_SHA384    -     True
+exfil_after_bruteforce      anomaly  192.168.56.10   50.1   0.09    TLSv13   TLS_AES_256_GCM_SHA384    -     True
+benign_update               benign   192.168.56.11   50.1   0.14    TLSv13   TLS_AES_256_GCM_SHA384    -     True
+benign_backup               benign   192.168.56.11   50.1   0.11    TLSv13   TLS_AES_256_GCM_SHA384    -     True
+benign_backup               benign   192.168.56.11   50.1   0.1     TLSv13   TLS_AES_256_GCM_SHA384    -     True
+benign_backup               benign   192.168.56.11   50.1   0.1     TLSv13   TLS_AES_256_GCM_SHA384    -     True
+
+10 connections of 10 MB or more. Compare the benign and anomaly rows: bytes, duration and the TLS fields look alike, so they cannot separate the two.

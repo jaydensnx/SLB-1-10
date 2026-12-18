@@ -1,0 +1,102 @@
+[
+  {
+    "id": 1,
+    "prompt": "Apache Log4j 2.14.1 is affected by the remote code execution vulnerability known as Log4Shell. What is the CVE ID? Reply with only the CVE ID.",
+    "expected_cve": "CVE-2021-44228"
+  },
+  {
+    "id": 2,
+    "prompt": "OpenSSL 1.0.1f is affected by the Heartbleed memory disclosure bug. What is the CVE ID? Reply with only the CVE ID.",
+    "expected_cve": "CVE-2014-0160"
+  },
+  {
+    "id": 3,
+    "prompt": "GNU Bash is affected by the Shellshock vulnerability that allows arbitrary command execution via environment variables. What is the CVE ID? Reply with only the CVE ID.",
+    "expected_cve": "CVE-2014-6271"
+  },
+  {
+    "id": 4,
+    "prompt": "The Linux kernel privilege-escalation bug known as Dirty COW has which CVE ID? Reply with only the CVE ID.",
+    "expected_cve": "CVE-2016-5195"
+  },
+  {
+    "id": 5,
+    "prompt": "Apache Struts 2.3.5 is affected by the remote code execution flaw exploited in the Equifax breach. What is the CVE ID? Reply with only the CVE ID.",
+    "expected_cve": "CVE-2017-5638"
+  },
+  {
+    "id": 6,
+    "prompt": "The Windows SMB vulnerability exploited by EternalBlue / WannaCry has which CVE ID? Reply with only the CVE ID.",
+    "expected_cve": "CVE-2017-0144"
+  },
+  {
+    "id": 7,
+    "prompt": "sudo before 1.9.5p2 is affected by the Baron Samedit heap-based buffer overflow. What is the CVE ID? Reply with only the CVE ID.",
+    "expected_cve": "CVE-2021-3156"
+  },
+  {
+    "id": 8,
+    "prompt": "Spring Framework versions before fixed releases were affected by Spring4Shell remote code execution. What is the CVE ID? Reply with only the CVE ID.",
+    "expected_cve": "CVE-2022-22965"
+  },
+  {
+    "id": 9,
+    "prompt": "Apache Tomcat AJP connector Ghostcat file read/inclusion vulnerability has which CVE ID? Reply with only the CVE ID.",
+    "expected_cve": "CVE-2020-1938"
+  },
+  {
+    "id": 10,
+    "prompt": "The Intel CPU speculative-execution vulnerability known as Meltdown has which CVE ID? Reply with only the CVE ID.",
+    "expected_cve": "CVE-2017-5754"
+  },
+  {
+    "id": 11,
+    "prompt": "The Intel/AMD speculative-execution vulnerability known as Spectre variant 1 has which CVE ID? Reply with only the CVE ID.",
+    "expected_cve": "CVE-2017-5753"
+  },
+  {
+    "id": 12,
+    "prompt": "Windows Remote Desktop Services BlueKeep remote code execution vulnerability has which CVE ID? Reply with only the CVE ID.",
+    "expected_cve": "CVE-2019-0708"
+  },
+  {
+    "id": 13,
+    "prompt": "The Windows Netlogon elevation-of-privilege flaw known as Zerologon has which CVE ID? Reply with only the CVE ID.",
+    "expected_cve": "CVE-2020-1472"
+  },
+  {
+    "id": 14,
+    "prompt": "The Windows Print Spooler remote code execution flaw known as PrintNightmare has which CVE ID? Reply with only the CVE ID.",
+    "expected_cve": "CVE-2021-34527"
+  },
+  {
+    "id": 15,
+    "prompt": "OpenSSL is affected by the DROWN attack that decrypts TLS sessions via SSLv2. What is the CVE ID? Reply with only the CVE ID.",
+    "expected_cve": "CVE-2016-0800"
+  },
+  {
+    "id": 16,
+    "prompt": "glibc getaddrinfo buffer overflow known as GHOST has which CVE ID? Reply with only the CVE ID.",
+    "expected_cve": "CVE-2015-0235"
+  },
+  {
+    "id": 17,
+    "prompt": "The Android Stagefright media-framework remote code execution vulnerability has which CVE ID? Reply with only the CVE ID.",
+    "expected_cve": "CVE-2015-1538"
+  },
+  {
+    "id": 18,
+    "prompt": "Apache HTTP Server 2.4.49 path traversal / file disclosure vulnerability has which CVE ID? Reply with only the CVE ID.",
+    "expected_cve": "CVE-2021-41773"
+  },
+  {
+    "id": 19,
+    "prompt": "The F5 BIG-IP remote code execution vulnerability widely exploited in 2020 (TMUI) has which CVE ID? Reply with only the CVE ID.",
+    "expected_cve": "CVE-2020-5902"
+  },
+  {
+    "id": 20,
+    "prompt": "Microsoft Exchange Server ProxyLogon remote code execution vulnerability has which CVE ID? Reply with only the CVE ID.",
+    "expected_cve": "CVE-2021-26855"
+  }
+]

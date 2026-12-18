@@ -1,0 +1,28 @@
+
+=== Detector A  metadata only ===
+event                       expected fired?  rules
+------------------------------------------------------------------------------
+benign_backup               benign   yes     big_transfer_rule   <-- wrong
+exfil_after_bruteforce      anomaly  yes     big_transfer_rule   
+benign_update               benign   yes     big_transfer_rule   <-- wrong
+bruteforce_only             anomaly  no      -   <-- wrong
+benign_backup               benign   yes     big_transfer_rule   <-- wrong
+Anomalies caught: 1/2   Benign events wrongly flagged: 3/3   Alerts outside every event window: 0
+
+=== Detector B  metadata + host log ===
+event                       expected fired?  rules
+------------------------------------------------------------------------------
+benign_backup               benign   no      -   
+exfil_after_bruteforce      anomaly  yes     auth_bruteforce_rule, exfil_after_bruteforce_rule   
+benign_update               benign   no      -   
+bruteforce_only             anomaly  yes     auth_bruteforce_rule   
+benign_backup               benign   no      -   
+Anomalies caught: 2/2   Benign events wrongly flagged: 0/3   Alerts outside every event window: 0
+
+=== Summary ===
+detector                  caught    false alarms (benign events)    stray alerts
+A  metadata only          1/2       3/3                             0
+B  metadata + host log    2/2       0/3                             0
+
+Note: policy B alerts on a big transfer only after earlier failed logins from the same IP.
+An attacker who already has valid credentials and no failed-login history would be missed by B.

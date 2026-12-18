@@ -1,0 +1,6 @@
+ts_start,ts_end,type,expected,description
+1794534457,1794534457,benign_backup,benign,legitimate backup client: 3x 50 MB over HTTPS with correct login
+1794534547,1794534547,exfil_after_bruteforce,anomaly,25 wrong passwords then login then 3x 50 MB over HTTPS
+1794534637,1794534637,benign_update,benign,legitimate client: one 50 MB public download over HTTPS
+1794534727,1794534728,bruteforce_only,anomaly,50 wrong login attempts and no transfer
+1794534818,1794534818,benign_backup,benign,second legitimate backup: 3x 50 MB over HTTPS

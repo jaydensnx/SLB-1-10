@@ -1,0 +1,38 @@
+
+=== Zeek notice.log alone ===
+anomaly            caught  matched by
+------------------------------------------------------------
+port_scan          NO      -
+conn_burst         NO      -
+odd_port_probe     NO      -
+port_scan_wide     NO      -
+tls_bulk           NO      -
+
+Caught: 0/5
+Detections outside any anomaly window (false positives): 0
+
+=== SQL threshold rules alone ===
+anomaly            caught  matched by
+------------------------------------------------------------
+port_scan          yes     odd_port_rule, port_scan_rule
+conn_burst         yes     conn_burst_rule
+odd_port_probe     yes     odd_port_rule
+port_scan_wide     yes     odd_port_rule, port_scan_rule
+tls_bulk           yes     big_transfer_rule
+
+Caught: 5/5
+Detections outside any anomaly window (false positives): 0
+
+=== Zeek notices + SQL rules combined ===
+anomaly            caught  matched by
+------------------------------------------------------------
+port_scan          yes     odd_port_rule, port_scan_rule
+conn_burst         yes     conn_burst_rule
+odd_port_probe     yes     odd_port_rule
+port_scan_wide     yes     odd_port_rule, port_scan_rule
+tls_bulk           yes     big_transfer_rule
+
+Caught: 5/5
+Detections outside any anomaly window (false positives): 0
+
+Anomalies missed by Zeek alone are the work the detection layer (thresholds, then the AI agent) has to add.

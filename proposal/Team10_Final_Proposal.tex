@@ -1,0 +1,709 @@
+% Team 10 final proposal, IT 444, Fall 2026
+\documentclass[10pt,letterpaper]{article}
+
+\usepackage[top=0.85in,bottom=0.85in,left=0.9in,right=0.9in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[utf8]{inputenc}
+\usepackage[scaled=0.95]{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage[hidelinks]{hyperref}
+\usepackage{needspace}
+\usepackage{xurl}
+\usepackage{ragged2e}
+\usepackage{tikz}
+\usepackage{longtable}
+\newcolumntype{W}[1]{>{\RaggedRight\arraybackslash}p{\dimexpr#1\linewidth-2\tabcolsep\relax}}
+\setlength{\LTpre}{2pt}\setlength{\LTpost}{2pt}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage{caption}
+\captionsetup{font=small,labelfont=bf}
+
+\definecolor{jmupurple}{HTML}{3B0068}
+\definecolor{guidegray}{HTML}{6E6E6E}
+\titleformat{\section}{\large\bfseries\color{jmupurple}}{\thesection.}{0.6em}{}
+\titleformat{\subsection}{\normalsize\bfseries\color{jmupurple}}{\thesubsection}{0.6em}{}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.45em}
+\renewcommand{\arraystretch}{1.1}
+
+% ---------- Guidance text: switch off before you submit ----------
+\newif\ifshowguides
+\showguidesfalse
+\newcommand{\guide}[1]{\ifshowguides{\color{guidegray}\itshape #1\par}\fi}
+\newcommand{\owner}[1]{\textbf{Section owner(s):} #1\par}
+\newcommand{\row}{\rule{0pt}{1.8em}}   % gives empty table rows room to write
+
+% ---------- Project details: fill these in ----------
+\newcommand{\projecttitle}{AI Systems Engineering Platform}
+\newcommand{\teamnumber}{Team 10, SLB-1}
+\newcommand{\members}{Elias Hawkins, Jayden Smith, Zach Ceniccola}
+\newcommand{\advisor}{Dr. Emil Salib}
+\newcommand{\term}{Spring 2027}
+\newcommand{\submitdate}{December 16, 2026}
+
+\begin{document}
+
+\begingroup
+  \centering
+  \vspace*{0.4in}
+  {\large\color{guidegray} IT 444 Capstone Project Proposal\par}
+  \vspace{0.3in}
+  {\Huge\bfseries\color{jmupurple} \projecttitle\par}
+  \vspace{0.3in}
+  {\large
+  \begin{tabular}{rl}
+    \textbf{Team:} & \teamnumber \\
+    \textbf{Members:} & \members \\
+    \textbf{IT 445 advisor:} & \advisor \\
+    \textbf{Implementation term:} & \term \\
+    \textbf{Date:} & \submitdate \\
+  \end{tabular}\par}
+  \vspace{0.3in}
+  {\small James Madison University \quad\textbullet\quad Department of Information Technology\par}
+\endgroup
+\vspace{0.4in}
+
+\setcounter{tocdepth}{1}
+\tableofcontents
+\newpage
+
+\renewcommand{\arraystretch}{1.15}
+
+% =====================================================================
+\section{Executive Summary}
+\owner{Jayden Smith}
+
+\textbf{Problem.} Small companies, and the one-person IT staff inside them, cannot keep up with the software flaws that are published every week, and they have no security team to watch their network. The same gap shows up in a teaching lab, where students need a system they can stand up and learn from. Known flaws sit unread and strange network activity goes unnoticed, because both jobs are slow when a person has to do them by hand.
+
+\textbf{Approach.} We will build one program that runs on a computer the organization controls. It keeps a local copy of public flaw reports, matches them to the software installed on the machines the organization chooses, and reads connection records and server logs from those machines. A person asks a question in a web browser and gets what was found, how serious it looks, and a suggested next step. A person decides what to do: the program never blocks traffic or installs patches, and no network data leaves the computer.
+
+Two tests we already ran shaped the design. The language model, on its own, made up confident wrong identifiers for well-known flaws, so every identifier in an answer will come from the stored reports and never from the model's memory. And encrypted traffic cannot be judged by its outside shape alone: harmless backups and an attack looked identical, until we added the server's own log as a second clue.
+
+\textbf{Outcome.} When it works, a person who is not a security specialist can point the program at a small lab and, for 20 known flaws in the software that lab actually runs, get the right software name, a plain description, and a severity for at least \textbf{16 of the 20 (80 percent)}. Every answer can be checked against the stored record it came from.
+
+\textbf{Cost.} Total cost is \$0 in new spending, against the department's \$1,000 limit. The team already has three student laptops, and everything else is free software. We are asking the university for a loaner computer; if none is available, we build on the laptops we already tested.
+
+\newpage
+% =====================================================================
+\section{Problem Statement \& Motivation}
+\owner{Elias Hawkins}
+
+The person who feels this problem is usually one IT generalist, or the owner wearing that hat. Public reports of software flaws come out faster than that person can read them, and automated bug hunting has made the stream larger. Checking a report against the software they actually run, and then deciding whether anything on their network has to do with it, is a second job they do not have staff for. They rarely have the time or background to run a full detection stack and a vulnerability tracker as two products.
+
+The pieces exist: trackers collect flaw reports and sensors record who talked to whom. Putting the two together on a machine the company controls, in a form a non-specialist can install and question, is the part that still assumes a security team. A hosted assistant would be easier to stand up, and we will not use one, because connection records and software lists are sensitive and our requirement is that this data stays inside the network. If we succeed, an average user can deploy the system from a written guide, and a person still applies every change.
+
+After our scoping meeting on September 14, 2026, Dr. Salib set the project as a lab platform for AI systems engineering, so he can teach with it, not only as a tool for a small company. We lost a fourth member, Jake Dinh, after the scope was chosen, and the three of us kept the same problem and cut the wish list harder.
+
+\subsection{Stakeholders}
+\begin{small}
+\begin{tabularx}{\linewidth}{@{}l X X@{}}
+\toprule
+\textbf{Who} & \textbf{What they need} & \textbf{How we reach them} \\
+\midrule
+Small-business owner & Lower risk without a security hire, a predictable cost, a straight answer about exposure. & Local business groups and a short demo. \\
+Solo IT generalist & A ranked list of flaws that match installed software, few false alarms, a plain-language next step. & Their usual communities and Dr.~Salib's lab sections. \\
+Staff and students & Install steps a new person can follow, and a background job that does not interrupt work. & A lab pilot, then a short survey. \\
+Customers of the business & Their data stays up. They never log into our system. & We do not contact them; the owner is responsible. \\
+\bottomrule
+\end{tabularx}
+\end{small}
+
+\subsection{What we will build, and what we cut}
+The version we commit to in IT~445 is the smallest one that tests the idea. It runs on computers we already have, plus one loaner machine with about 24~GB of memory if we can get one. Two small collectors on the monitored machines, a software-inventory agent and a host-log collector, hand a package list and server logs to the database. They cannot change those machines. The model answers from the database and can recommend a next step; it cannot apply one.
+
+The cuts were named early and stay cut:
+\begin{itemize}[nosep,leftmargin=*]
+\item \textbf{No active scanning.} We read logs. We do not probe hosts.
+\item \textbf{No automatic patching or blocking.} A wrong block takes a business offline.
+\item \textbf{The model does not ``know'' the flaw list.} If the database returns no record, the model may not invent one.
+\item \textbf{No production deployment} on a network we do not control. Tests stay on a JMU network or a private tunnel, with permission.
+\item \textbf{No claim to see every attack.} Encrypted traffic gives us connection metadata unless a host log says more.
+\end{itemize}
+
+\subsection{How an outsider can tell the first version worked}
+(1)~The system pulls public flaw reports into its own database and a later query gets them back. (2)~The database holds those reports, the software list, and the connection and host logs in one place. (3)~The agent answers from that database, naming the software, the flaw, and a next step, and a person can check the answer against the row it used.
+
+\subsection{Constraints}
+Three people and one implementation semester. A hardware budget that stops at \$1,000. The model and stored records stay on a machine we control, and a query must not send network or software data to a third party. The first users are students in a lab. A wrong answer may be useless, but it may not change a live system.
+
+% =====================================================================
+\section{Related Work \& Technology Survey}
+\owner{Elias Hawkins, Jayden Smith}
+
+We read the work around the two jobs this system has to do. Bleisinger, Keil, and Eigner argue that design teams must set limits on data quality, legal risk, and user acceptance on purpose \cite{bleisinger}; that is why our cuts were written down early.
+
+\textbf{What already exists.} Al~Haddad et al.\ tested four commercial models on 384 real CVEs across more than 165,000 queries. Every model struggled on some decision points and tended to rate risk too high, and the authors conclude these models can help an analyst but not replace one \cite{alhaddad}. Roytman scored 50,000 CVEs on the harder question of which will be exploited within 30 days; general models did worse than EPSS and much worse than a purpose-built model \cite{roytman}. We therefore do not ask our model to predict exploitation. It explains a published severity score. Torkamani et al.\ prompt a hosted commercial model with NVD context to label CWE and severity and reach 68 percent CWE accuracy \cite{torkamani}; that design sends data to an outside service, which our privacy requirement (NFR-04) rules out. Fine-tuning is a retraining burden a new student cannot absorb in a three-hour install, so we did not take that path.
+
+AgenticVM splits vulnerability management across agents but keeps scoring on deterministic rules and hands low-confidence cases to a person \cite{arifin}. We take the same shape at a much smaller scale: one model, a few read-only tools, a person at the end. Amirov et al.\ go further and have agents reproduce exploits in a sandbox \cite{amirov}. That is the aggressive version we cut.
+
+On the traffic side, Ali et al.\ survey machine-learning anomaly detection and stress that lab datasets do not stand in for live traffic \cite{ali}. Thakurathi and Ansari compared Zeek, Snort~3, and Suricata: Zeek had the highest average quality score (4.20 of 5), but its default true positive rate was only 10.79 percent~\cite{thakurathi}. We read that score as reflecting how widely Zeek logs rather than how well it alerts, and take it as support for using Zeek as a logger and as a warning not to cite 4.20 as a detection rate. OpenCVE already tracks CVEs and can be self-hosted, but it does not look at the network or answer questions through an agent \cite{opencve}.
+
+\textbf{The gap.} The closest work stops on one side of the line. We found no self-hosted system that joins a software inventory and live connection and host logs through one agent, aimed at a group too small for a security operations center, with a written deployment path for a student. Our contribution is that narrower combination, with a person in the loop and no outbound customer data.
+
+\subsection{Technology decisions}
+Three choices would be expensive to reverse in March. Scores are 1 to 3, multiplied by the weight.
+
+\begin{small}
+\textbf{Network capture} (Zeek / Suricata / Snort~3)\par
+\begin{tabularx}{\linewidth}{@{}X c c c c@{}}
+\toprule
+\textbf{Criterion} & \textbf{Wt} & \textbf{Zeek} & \textbf{Suricata} & \textbf{Snort 3} \\
+\midrule
+Detection usefulness (FR-10, FR-12) & 3 & 2 & 3 & 2 \\
+Structured output an agent can query (FR-08) & 3 & 3 & 2 & 1 \\
+Self-hosted, no outbound data (NFR-04) & 2 & 3 & 3 & 3 \\
+A new student can deploy it (NFR-07) & 2 & 2 & 2 & 3 \\
+\midrule
+\textbf{Weighted total} & & 25 & 25 & 21 \\
+\bottomrule
+\end{tabularx}
+\end{small}
+
+Zeek and Suricata tie. We pick Zeek because FR-10 and FR-12 need records the agent can read, and Zeek writes protocol logs as structured fields. Suricata is the better alerter, but we are not building an IDS. Our spike confirmed the cost of this choice: Zeek's own notices caught none of five anomalies (Section~6), so Zeek is our logger and detection lives in database rules.
+
+\begin{small}
+\textbf{Where the model runs} \par
+\begin{tabularx}{\linewidth}{@{}X c c c c@{}}
+\toprule
+\textbf{Criterion} & \textbf{Wt} & \textbf{Self-hosted} & \textbf{Hosted API} & \textbf{Fine-tuned small} \\
+\midrule
+No outbound customer data (NFR-04) & 3 & 3 & 1 & 3 \\
+Triage accuracy on stored CVEs (FR-06) & 3 & 2 & 3 & 2 \\
+Query latency (NFR-01) & 2 & 3 & 1 & 2 \\
+A new student can deploy it (NFR-07) & 1 & 2 & 3 & 2 \\
+\midrule
+\textbf{Weighted total} & & 23 & 17 & 21 \\
+\bottomrule
+\end{tabularx}
+\end{small}
+
+We pick a self-hosted open-weight model, served so we can swap weights without rewriting the tools. A hosted API scores highest on accuracy but fails NFR-04 on every query, because the prompt would contain software lists and traffic. The spike used a quantized Qwen3.5 9B through llama.cpp. The architecture targets vLLM on the server, with llama.cpp, which we measured, as the working fallback and the likelier runtime on an Apple-silicon host.
+
+\begin{small}
+\Needspace{6\baselineskip}
+\textbf{Data store} \par
+\begin{tabularx}{\linewidth}{@{}X c c c c@{}}
+\toprule
+\textbf{Criterion} & \textbf{Wt} & \textbf{Qdrant} & \textbf{pgvector} & \textbf{PostgreSQL only} \\
+\midrule
+Query speed at about 500 records (NFR-01) & 2 & 3 & 2 & 2 \\
+Joining flaws, hosts, and logs (FR-06, NFR-02) & 2 & 3 & 2 & 1 \\
+Self-hosted (NFR-04) & 2 & 3 & 3 & 2 \\
+A new student can deploy it (NFR-07) & 3 & 2 & 3 & 1 \\
+\midrule
+\textbf{Weighted total} & & 24 & 23 & 13 \\
+\bottomrule
+\end{tabularx}
+\end{small}
+
+Qdrant wins by one point, but we use PostgreSQL with pgvector. A second database is a second service for a student to keep in sync, and our matching joins a similarity result to a relational CVE row and a package version in one query. NFR-07 is the requirement we refused to lose. If matching on our package list shows pgvector recall is too low, Qdrant is the named fallback and only the tool layer must change.
+
+\textbf{What the survey changed.} FR-03 now says the system recommends an update and a person applies it. FR-02 is now ``accept passive logs from many hosts,'' because active scanning is cut. FR-06's 16-of-20 bar is explicitly a test of stored records. And a design rule came out of the survey: the model does not scan raw packets. Counts and thresholds flag candidates in the data layer, and the model explains a flag that already exists.
+
+% =====================================================================
+\section{Requirements \& Acceptance Criteria}
+\owner{Zach Ceniccola, Elias Hawkins}
+
+Each requirement is one obligation, with a criterion a person outside the team can run and mark pass or fail. Priorities are Must, Should, or Could. The four objectives are: OBJ-1, collect public CVE records and match them to software on machines we may see; OBJ-2, explain a vulnerability from stored data with a next step; OBJ-3, flag activity worth a look using connection metadata and host logs; OBJ-4, let a student deploy and use it on an authorized lab network.
+
+\begin{footnotesize}
+\begin{longtable}{@{}W{.13}W{.40}W{.47}@{}}
+\toprule
+\textbf{ID} & \textbf{Requirement} & \textbf{Acceptance criterion} \\
+\midrule
+\endhead
+FR-01 Should & The data store shall ingest CVE records and return a stored record to the agent by CVE ID. & Given 100 valid CVE records, at least 95 are stored and retrievable by ID. \\
+FR-02 Could & The system shall accept passive logs from more than one host. It shall not send probes. & Given Zeek logs naming 10 hosts, the store lists all 10, and a capture on the sensor shows no scan traffic from our service. \\
+FR-03 Should & The system shall recommend an update for an outdated installed package. It shall not apply it. & Given 10 packages, 5 outdated, it names at least 4 of the 5 with a recommendation a person can follow. No host version changes. \\
+FR-04 Must & The system shall be used for teaching, only against machines the lab has marked as test targets. & During the graded demo, every monitored host and log source is a host the advisor or lab owner named in writing. A host not on that list is not added. \\
+FR-05 Should & A user on the private tunnel shall reach the UI. Service ports shall not be open on the public internet. & From an authorized tunnel device, at least 9 of 10 attempts reach the UI. From a public address, the same ports accept no connection. \\
+FR-06 Must & The agent shall describe a vulnerability from stored CVE data: affected software, what is wrong, severity. & Given 20 CVEs in the store, the answer matches the stored software, description, and severity for at least 16 of 20. An answer naming a CVE ID the tool did not return fails that case. \\
+FR-07 Should & The system shall give a next step for a vulnerability it has described. & Given 10 vulnerabilities with a documented fix, at least 8 answers include a relevant step. It is a recommendation, not an action. \\
+FR-08 Must & The system shall capture incoming and outgoing connection metadata on the monitoring interface. & In a 10-minute test with generated traffic, the store holds at least 90 percent of the flows the harness counted. \\
+FR-09 Should & The system shall read host logs and pick out security-relevant lines. & Given 100 log lines with 20 marked in advance, it flags at least 16 of the 20. \\
+FR-10 Must & The system shall flag abnormal events in the aggregated logs for a person to review. & Given 100 events with 20 marked abnormal, it flags at least 16. A flag is a row in the store plus a tool result, not a blocked packet. \\
+FR-11 Could & The system shall produce a security note for a custom program with no CVE. & Given 5 small programs with no matching CVE, at least 4 get a short note saying none matched and listing what the tool saw. \\
+FR-12 Must & The system shall alert the user when it flags a network abnormality. & Given 10 injected abnormal events, the UI shows an alert for at least 8, each within 30 seconds of the flag being written. \\
+\bottomrule
+\end{longtable}
+
+\medskip
+\begin{longtable}{@{}W{.10}W{.14}W{.32}W{.44}@{}}
+\toprule
+\textbf{ID} & \textbf{Type} & \textbf{Requirement} & \textbf{Acceptance criterion} \\
+\midrule
+\endhead
+NFR-01 & Performance & A direct query of the CVE store shall return quickly enough for a lab. The UI shows tool rows without waiting for the last sentence. & A lookup across 500 stored records returns in under 3 seconds in at least 8 of 10 trials. Model budget from the laptop spike: 5 seconds for 1,024 prompt plus 128 generated tokens; remeasured on the real machine. \\
+NFR-02 & Accuracy & False alarms on normal traffic and logs shall stay inside a bound we can explain. & Of 100 events marked normal, at most 10 are flagged. \\
+NFR-03 & Security & Stored CVEs, logs, and results shall be readable only by an authenticated user. & Five requests with no valid session and five with a wrong password are all rejected; a valid password gets a session. \\
+NFR-04 & Privacy & A user query shall not send network, software, or log data off the machine. The only internet job is a separate CVE download process. & During 10 queries, the model and tool processes open no connection to a public address. A capture during ingest shows only the public CVE source, with no log or inventory payload. \\
+NFR-05 & Usability & Every alert shall say in plain words which host, why it was flagged, and a suggested next step, so a reader without a network-security class can act on it. & Of 10 test alerts, all 10 pass a team checklist: names the host, gives the reason, says if it rests on metadata alone, and gives a next step. The team scores them, with no outside participants. If one fails, we rewrite the alert and retest. \\
+NFR-06 & Reliability & The service shall stay up through a lab session. & Across a 5-hour run, the UI and store answer a health check for at least 4 hours. \\
+NFR-07 & Maintainability & A new student shall deploy the stack from the written guide without us. & On a clean machine, a student finishes the install in under 3 hours and runs one CVE question and sees one Zeek log row. \\
+\bottomrule
+\end{longtable}
+\end{footnotesize}
+
+\textbf{Traceability.} OBJ-1: FR-01, FR-02, FR-03; NFR-01, NFR-04, NFR-07. OBJ-2: FR-06, FR-07, FR-11; NFR-01, NFR-05. OBJ-3: FR-08, FR-09, FR-10, FR-12; NFR-02, NFR-06. OBJ-4: FR-04, FR-05; NFR-03, NFR-05, NFR-07. Every ID appears at least once and none is orphaned. Each requirement also maps to a component (Section~5) and a milestone and test (Section~7 and Appendix~E).
+
+\textbf{Not being built.} An intrusion-prevention system (we alert, we do not block). Patches applied by the agent (FR-03 stops at a recommendation). Active scanning (FR-02 forbids probes). Production use on a network we do not administer. Detection of attacks hidden inside encrypted payloads (Zeek sees metadata, and the UI says so). Predicting which CVE will be exploited (we store a severity score and do not compute exploit probability \cite{roytman}).
+
+% =====================================================================
+\section{System Design}
+\owner{Elias Hawkins}
+
+The pattern is a client-server system with a thin UI. The browser is the only thing on the user device. The model, the tools, and the database sit on one server we control, because the memory has to live in one place and the data is not allowed to wander. Four feeds write into the store on their own schedule: Zeek, a host-log collector, a software-inventory agent, and the NVD ingest. The agent only reads.
+
+\begin{figure}[h]
+  \centering
+  \resizebox{\linewidth}{!}{%
+  \begin{tikzpicture}[
+    box/.style={draw, rounded corners=2pt, minimum height=0.95cm, align=center, font=\small, line width=0.8pt, fill=white},
+    srv/.style={box, draw=jmupurple, fill=jmupurple!8},
+    wr/.style={box, fill=gray!15},
+    lab/.style={font=\footnotesize\itshape, fill=white, inner sep=1.5pt},
+    >={Stealth[length=2.2mm]}]
+    \draw[dashed, jmupurple, line width=0.9pt, rounded corners=3pt] (7.25,0.15) rectangle (11.35,7.15);
+    \node[font=\footnotesize\bfseries, color=jmupurple, anchor=north west] at (7.35,7.1) {SERVER WE CONTROL};
+    \node[box, minimum width=2.3cm] (user) at (1.3,6) {User device};
+    \node[box, minimum width=2.3cm] (ui) at (4.7,6) {UI};
+    \node[srv, minimum width=3.4cm, minimum height=1.3cm] (model) at (9.3,6) {Local model\\[-1pt]{\scriptsize vLLM; llama.cpp fallback}};
+    \node[srv, minimum width=3.4cm] (tools) at (9.3,3.5) {Read-only tools\\[-1pt]{\scriptsize validate every call}};
+    \node[srv, minimum width=3.4cm, fill=jmupurple!25] (db) at (9.3,1.0) {PostgreSQL + pgvector};
+    \node[wr, minimum width=4.2cm] (zeek) at (3.7,3.5) {Zeek\\[-1pt]{\scriptsize connection + TLS logs}};
+    \node[wr, minimum width=4.2cm] (host) at (3.7,2.25) {Host-log collector\\[-1pt]{\scriptsize web access log (FR-09)}};
+    \node[wr, minimum width=4.2cm] (inv) at (3.7,1.0) {Software-inventory agent\\[-1pt]{\scriptsize installed packages (FR-03)}};
+    \node[wr, minimum width=2.6cm] (nvd) at (13.7,1.0) {NVD ingest\\[-1pt]{\scriptsize public CVE JSON}};
+    \draw[->, line width=0.9pt] (user.east) -- node[lab, above=1pt] {prompt} (ui.west);
+    \draw[->, line width=0.9pt] ([yshift=0.28cm]ui.east) -- node[lab, above=2pt] {request} ([yshift=0.28cm]model.west);
+    \draw[->, line width=0.9pt] ([yshift=-0.28cm]model.west) -- node[lab, below=2pt] {recommended action} ([yshift=-0.28cm]ui.east);
+    \draw[->, line width=0.9pt] ([xshift=-0.6cm]model.south) -- node[lab, left=1pt] {call} ([xshift=-0.6cm]tools.north);
+    \draw[->, line width=0.9pt] ([xshift=0.6cm]tools.north) -- node[lab, right=1pt] {result} ([xshift=0.6cm]model.south);
+    \draw[->, line width=0.9pt] (tools.south) -- node[lab, right=1pt] {read} (db.north);
+    \draw[line width=0.9pt, gray!70!black] (zeek.east) -- (6.55,3.5) -- (6.55,1.0);
+    \draw[line width=0.9pt, gray!70!black] (host.east) -- (6.55,2.25);
+    \draw[->, line width=0.9pt, gray!70!black] (inv.east) -- node[lab, above=1pt] {write} (db.west);
+    \draw[->, line width=0.9pt, gray!70!black] (nvd.west) -- node[lab, above=1pt] {CVEs} (db.east);
+    \node[font=\footnotesize\bfseries, color=red!60!black, anchor=north west, text width=3.3cm] at (11.6,4.9) {The model has no database credentials};
+    \draw[->, red!60!black, line width=0.9pt] (11.55,4.4) -- (10.95,3.9);
+  \end{tikzpicture}}
+  \caption{System architecture. The dashed box is the model, the tools, and the database. The model only reads data by calling a tool. Four feeds write the database: Zeek, the host-log collector, the software-inventory agent, and the NVD ingest.}
+  \label{fig:architecture}
+\end{figure}
+
+\begin{minipage}{\linewidth}
+\textbf{How to read Figure~1.} The solid black arrows are the question path, and the grey arrows are the feeds.
+\begin{enumerate}[nosep,leftmargin=*]
+\item The user asks a question in the UI, which sends it, with the tool list, to the local model (\emph{prompt}, \emph{request}).
+\item The model never touches data directly. It picks one read-only tool and asks it to run (\emph{call}).
+\item The tool checks the request, reads PostgreSQL with pgvector, and returns rows (\emph{read}, \emph{result}).
+\item The model explains those rows and sends back a recommended action. The UI shows the rows first, then the explanation.
+\item Separately, on their own schedule, Zeek, the host-log collector, the software-inventory agent, and the NVD ingest write into the database. None of them takes a question, and the model has no database credentials.
+\end{enumerate}
+\end{minipage}
+
+\Needspace{14\baselineskip}
+\subsection{Components}
+\begin{footnotesize}
+\begin{longtable}{@{}W{.20}W{.54}W{.26}@{}}
+\toprule
+\textbf{Component} & \textbf{Responsibility} & \textbf{Requirements} \\
+\midrule
+\endhead
+User device & Runs a browser. Holds no data store and no model. & FR-05 \\
+UI & Takes a question, shows tool rows and the written answer, and shows alerts. & FR-04, FR-07, FR-12, NFR-05 \\
+Local model & Chooses which tool to call, checks that the call is valid JSON, and explains the rows it is given. vLLM target; llama.cpp fallback. & FR-06, NFR-01, NFR-04 \\
+Read-only tools & The only path from the model to data. Validates arguments and rejects a write, a shell, or a scan. & FR-03, FR-06, FR-07, FR-09, FR-11 \\
+Data store & PostgreSQL with pgvector. Holds CVE rows, packages, hosts, logs, and flags. & FR-01, FR-06, NFR-02 \\
+Zeek & Writes connection and TLS metadata for the monitored segment. Does not block. & FR-02, FR-08, FR-10, FR-12 \\
+Host-log collector & Reads a host's web or system log, selects security-relevant lines, and loads them. Read-only on the host. & FR-09, FR-10 \\
+Software-inventory agent & Lists installed packages and versions on a monitored host and loads them. Cannot change the host. & FR-03, FR-11 \\
+NVD ingest & Pulls public CVE JSON from the NVD \cite{nvd} on a schedule and upserts it. Separate process from the model. & FR-01, NFR-04 \\
+\bottomrule
+\end{longtable}
+\end{footnotesize}
+
+Every functional requirement has a component; the non-functional ones (NFR-03, NFR-06, NFR-07 among them) are properties of the whole stack and are tested in Appendix~E. FR-10 is Zeek plus the host-log collector and a threshold query in the store, which the tool then reads. That flagging job is not its own box: it is a stored query, and the model sees only its output, never raw flows. Interface contracts for each arrow are in Appendix~D.
+
+\subsection{Data model and retention}
+\begin{small}
+\begin{tabularx}{\linewidth}{@{}l X@{}}
+\toprule
+\textbf{Entity} & \textbf{Key fields} \\
+\midrule
+CVE record & CVE ID, description, CVSS score, affected product and version ranges, references, date; description also embedded for pgvector. \\
+Software inventory & Host ID, package, installed version, source; matched to a CVE by product and version range. \\
+Host & Host ID, address, role, which sensor saw it. \\
+Log event & Time, host, source (Zeek or a host log), fields, whether flagged. Metadata only; no payload, no packet bytes. \\
+Flag, Query, Result & Rule that fired and time; user, prompt text and time; answer text with the CVE IDs, hosts, and tool calls returned. \\
+\bottomrule
+\end{tabularx}
+\end{small}
+Log events (Zeek and host-log rows), flags, queries, and results are all deleted after 30 days, so a lab demo can be reconstructed during the month without a silent archive. Jayden Smith owns the retention policy and the deletion job. A demo archive, if the advisor wants one, is a file made on purpose.
+
+\subsection{One path, end to end}
+A user on the tunnel asks, ``which of these packages are in the flaw list, and did this host talk to anything odd today?'' The UI checks the session (no session, no request) and sends the text, with the system prompt and tool list, to the model. The model emits one tool call; the tool layer rejects a bad name, bad JSON, or any request for a write or shell. The tool reads the store, filtering CVE rows to the package versions on that host and reading flags Zeek and the host-log collector already wrote. Rows come back, or an empty set does, which is an answer; the model does not fill the hole with a CVE ID from memory. The UI shows the rows first and the model's explanation after. The tunnel is the first trust boundary and the model's lack of database credentials is the second.
+
+\subsection{Decisions that would hurt to reverse, and what is open}
+The model runs locally. Data reaches it only through read-only tools. One PostgreSQL database sits behind the tools. Flags are computed before the model sees them. The UI is thin and the server heavy. Still open: which exact model file we serve (Elias Hawkins, weeks 1 to 2); whether a loaner machine arrives (Section~10); whether pgvector recall on our package list is good enough, with Qdrant as the fallback; and prompt injection from a log line that contains instructions. For that last one the mitigation is the read-only tool list and a system prompt that treats log text as data, and a test for it is in Section~8 and Appendix~E.
+
+% =====================================================================
+\section{Feasibility Evidence}
+\owner{Elias Hawkins, Jayden Smith, Zach Ceniccola}
+
+The three spikes tested different risks. Each member's full report is an appendix: Elias's model test is Appendix~A, Jayden's Zeek test is Appendix~B, and Zach's CVE lookup test is Appendix~C.
+
+\begin{footnotesize}
+\begin{longtable}{@{}W{.10}W{.22}W{.33}W{.35}@{}}
+\toprule
+\textbf{Member} & \textbf{Spike question} & \textbf{Measured result} & \textbf{What it changed} \\
+\midrule
+\endhead
+Elias Hawkins (App.~A) & Does an open-weight model call tools correctly, name the right CVEs, and answer fast enough? & Valid tool calls 20 of 20 (pass 19). CVE IDs from memory 16 of 20 (pass 15), with 4 confident wrong IDs. Latency 5 of 5 runs under 5 s, worst 4.58 s. & The model may orchestrate; it may not be the CVE list. IT 445 starts by wiring CVE lookup through the database. The 4 wrong IDs were confident, which is worse than a refusal. \\
+Jayden Smith (App.~B) & Can Zeek logs, loaded into PostgreSQL and checked by SQL rules, separate bad traffic from normal, including a TLS case, using metadata? & Zeek notices alone flagged \textbf{0 of 5} anomalies; SQL rules flagged \textbf{5 of 5} with 0 false positives and 7,190 of 7,190 rows stored. TLS phase, metadata only: 1 of 2 attacks caught and 3 of 3 benign transfers wrongly flagged. With the host log: 2 of 2 caught, 0 of 3 wrongly flagged. & Zeek is the logger, not the detector. Detection is SQL rules in the database. Host logs (FR-09) are a required second signal, so the host-log collector is a design component. The UI says an alert rests on metadata, not content. \\
+Zach Ceniccola (App.~C) & Given a software name and version, does our CVE lookup return the correct CVEs? & \textbf{10 of 10} test cases returned the exact expected CVE list on 60 records (Apache, OpenSSL, curl). Precision 100\%, recall 100\% (pass 95\% each). & Version matching is a workable starting point for FR-01 and stays as the lookup tool. It does not decide pgvector versus Qdrant. IT 445 tests it on software from real devices and grows the data toward 500 records. \\
+\bottomrule
+\end{longtable}
+\end{footnotesize}
+
+Elias ran his test on his own laptop because the server does not exist yet: a quantized Qwen3.5 9B through llama.cpp on 16~GB of VRAM and 32~GB of RAM, a stand-in for vLLM on the future server. Jayden's ran on two Ubuntu VMs, with attacks and thresholds designed by us, one run per phase, so it shows the pipeline works and a real limit, not that detection is good. Zach's used a local Flask stand-in and 60 records, not a live CVE database. We report these limits because the next steps depend on them.
+
+What we do first in IT 445 follows from the failures, not from what passed. We keep an open-weight model for orchestration, and we build the CVE tool and database before we tune prompts, because even the 16 correct IDs came from model memory and not from a tool result, and FR-06 fails an answer whose ID the tool did not return. We tune detection thresholds on real baseline traffic and build the host-log collector, including the case of an attacker with valid credentials, which Jayden's test would miss. And the laptop result lowers the hardware worry without closing it: a 9B model met a 5-second bar on a laptop, which makes a 24~GB machine plausible, but says nothing yet about vLLM on that machine.
+
+% =====================================================================
+\section{Implementation \& Test Plan}
+\owner{Elias Hawkins, Zach Ceniccola, Jayden Smith}
+
+IT 445 is Spring 2027, and weeks below are weeks of that semester. Elias owns the model path, the tools, and the machine question (weeks 1 to 6). Zach owns the network capture, alerts, and the test log (weeks 7 to 10). Jayden owns the UI, private access, demo, and handoff documents (weeks 11 to 14), and keeps the schedule and the single email to Dr.~Salib. Zach also writes the test-harness stubs from week one. The name on a milestone is the person who is late if that exit is late.
+
+\subsection{Milestones}
+\begin{footnotesize}
+\begin{longtable}{@{}W{.11}W{.30}W{.12}W{.47}@{}}
+\toprule
+\textbf{ID, weeks} & \textbf{What will work by then} & \textbf{Owner} & \textbf{Done when} \\
+\midrule
+\endhead
+M1, 1--2 & Dev environment and open-weight model serve locally; a read-only tool layer (Model Context Protocol, MCP) calls a CVE lookup tool, not free-form model recall; team repo in place. & Elias Hawkins & Model answers 10 scripted tool-calling prompts with valid MCP JSON, and CVE lookup returns stored records for a seeded 20-CVE sample set. \\
+M2, 3--4 & CVE ingestion pipeline populates the data store; agent retrieves and reasons over stored CVE records (FR-01, FR-06). & Elias Hawkins & 100 seeded CVE records stored; agent correctly identifies affected product, description, and severity for at least 16 of 20 stored CVEs (80\%). \\
+M3, 5--6 & Software-inventory agent and remediation recommendations available through the agent (FR-03, FR-07). & Elias Hawkins & On a host with 10 packages including 5 outdated, the system identifies at least 4 of 5 and gives a relevant next step for at least 8 of 10 vulnerability cases. \\
+M4, 7--8 & Zeek capture of authorized test traffic, plus Zeek and host-log ingest into the data store (FR-02, FR-08, FR-09). & \mbox{Zach Ceniccola} & In a 10-minute controlled test, at least 90\% of designated traffic visible to the monitor is captured; of 100 log entries with 20 security-relevant, at least 16 are identified. \\
+M5, 9--10 & Abnormality aggregation and user alerts for network and log events (FR-10, FR-12); false-positive bound checked (NFR-02). & \mbox{Zach Ceniccola} & Of 20 abnormal events in a 100-event set, at least 16 flagged; of 10 alert scenarios, at least 8 fire within 30 s; false positives on 100 normal events stay at or under 10\%. \\
+M6, 11--12 & UI for query and results; private-network access path; educational test-target limits enforced (FR-05, FR-04, FR-07 display). & Jayden Smith & From an authorized tunnel client, the app is reachable in at least 9 of 10 attempts while service ports stay closed to the public internet; every monitored host in the demo is on the authorized list; remediation text is readable in the UI. \\
+M7, 13--14 & End-to-end MVP demo path (and FR-11 if time remains): inventory, CVE retrieval, and traffic and log anomaly alert on the test lab; acceptance re-run and handoff docs. & Jayden Smith & Full demo script passes the Quality lead's checklist against Must requirements FR-04, FR-06, FR-08, FR-10, FR-12; lab deploy notes let a new user stand up the stack on the project host. \\
+\bottomrule
+\end{longtable}
+\end{footnotesize}
+
+\subsection{Dependencies and critical path}
+M2 needs M1 for a place to run; its schema can start on a laptop. M3 needs M2, because recommendations come from stored records. M4 needs a sensor host, which can be a laptop, so it does not wait on the server machine. M5 needs M2 and M4: flags must exist before the model explains them (and M3's package lists if a flag names a host's software). M6 needs M5 for real alerts to display, though login work can start earlier. M7 needs all of them. The critical path is \textbf{M1, M2, M5, M6, M7}, with M4 (and, for host software, M3) feeding M5. If the server machine is late, M1 and M2 slip, and so do M3, M5, M6, and M7 (M4 does not wait), which is why the laptop path is the named fallback (Section~10). The collision we cannot absorb is M2 and M4 both unfinished at the start of week 9, because M5 needs both.
+
+\Needspace{9\baselineskip}
+\subsection{How the key requirements get tested}
+Every requirement's test is in Appendix~E. The eight most important are below.
+
+\begin{footnotesize}
+\begin{longtable}{@{}W{.09}W{.37}W{.37}W{.17}@{}}
+\toprule
+\textbf{Req.} & \textbf{How we test it} & \textbf{Pass criterion} & \textbf{Owner} \\
+\midrule
+\endhead
+FR-01 & Load 100 valid CVE records, then query the agent for them by ID or product. & At least 95 of 100 stored and retrievable. & Elias \\
+FR-06 & Give the agent 20 known CVEs from the store; score software, description, severity. & At least 16 of 20 correct from stored data. & Elias \\
+FR-07 & Present 10 vulnerabilities with documented fixes; record the recommended step. & Relevant step for at least 8 of 10. & Elias \\
+FR-08 & Run a 10-minute controlled test; compare capture to the ground-truth flow list. & At least 90\% of designated flows captured. & Zach \\
+FR-10 & Feed 100 events with 20 predefined abnormal; score the flags. & At least 16 of 20 flagged. & Zach \\
+FR-12 & Inject 10 abnormal events; measure whether and how fast alerts appear. & At least 8 of 10, each within 30 s. & Zach \\
+FR-05 & Ten access attempts from an authorized tunnel client; probe service ports from the public internet. & At least 9 of 10 succeed; ports closed publicly. & Jayden \\
+FR-04 & During a timed demo, list every monitored host and log source and check each against the authorized list. & Every monitored host is on the list; none added during the demo. & Jayden \\
+\bottomrule
+\end{longtable}
+\end{footnotesize}
+
+FR-04 is tested against an authorized-host list, not against scan results, because active scanning is cut (Section~4). A miss on NFR-05 uses the rewrite-and-retest fallback in its Section~4 row; for any other requirement we fix the cause and re-run. We do not quietly edit a number after a run. If we change a threshold, we change it in this document first and say why.
+
+\subsection{Week one: what we need on day one}
+\begin{small}
+\begin{tabularx}{\linewidth}{@{}X l l@{}}
+\toprule
+\textbf{Need (equipment, account, data, approval)} & \textbf{Status} & \textbf{Who follows up} \\
+\midrule
+Loaner host (Mac Mini or JMU equivalent, about 24 GB) for the local model, data store, and services & Requested & Elias Hawkins \\
+Student development laptops & Have & Jayden Smith \\
+Team GitHub repository and shared project board & Not yet & Jayden Smith \\
+JMU software approval: Zeek form filed with our budget document, decision to confirm; request for the local LLM stack (vLLM or llama.cpp) if required & Filed (Zeek); not yet (LLM stack) & Jayden Smith \\
+Authorized test network segment, Zeek, and sample conn.log and ssl.log fixtures & Not yet & Zach Ceniccola \\
+\bottomrule
+\end{tabularx}
+\end{small}
+
+\textbf{First task for each member.} \textbf{Elias:} stand up the open-weight model with MCP tool calling and a real CVE lookup path (no free-form CVE recall), and draft the data-store schema. \textbf{Zach:} build the acceptance-test harness stubs for FR-06, FR-08, FR-10, and FR-12, and prepare a Zeek metadata fixture that includes one TLS-based anomaly. \textbf{Jayden:} create the team repo layout, track compute and software-approval follow-ups, and draft the lab documents for metadata-only retention and intended use.
+
+% =====================================================================
+\Needspace{12\baselineskip}
+\section{Risk Management}
+\owner{Elias Hawkins, Jayden Smith}
+
+Scores use a 1 to 3 scale: likelihood (L) and impact (I) are each 1 to 3, and score S is the product. The spikes changed risks 1, 2, and 6 and did not retire any of them; risk 2 moved up because the spike hit it. Dates are weeks of IT 445, and status is as of December 16, 2026.
+
+\begin{footnotesize}
+{\setlength{\tabcolsep}{3pt}\begin{longtable}{@{}W{.03}W{.32}W{.04}W{.04}W{.04}W{.23}W{.15}W{.15}@{}}
+\toprule
+\textbf{\#} & \textbf{Risk (because \dots, \dots may happen, which would \dots)} & \textbf{L} & \textbf{I} & \textbf{S} & \textbf{Mitigation} & \textbf{Owner, by} & \textbf{Status} \\
+\midrule
+\endhead
+1 & Because a 9B model ran on a laptop, the machine we get may still be too small or too different for vLLM and miss the latency bar. Resource. & 1 & 2 & 2 & Stay on a 9B-class model; keep llama.cpp, which we measured; no larger model this semester. & Elias, week 2 & Laptop path measured. \\
+2 & Because the model invents plausible CVE IDs, a recommendation may name the wrong flaw and send a person to the wrong patch. Technical. & 3 & 3 & 9 & The identifier must be a tool result. Drop fine-tuning as the fix. Show the row beside the sentence. & Elias, M2 (weeks 3--4) & Hit in spike: 4 of 20 wrong. \\
+3 & Because logs hold addresses and names tied to people, an administrator may use the system to watch one employee, which would be surveillance. Ethical. & 2 & 2 & 4 & Metadata only, role-based access, query audit, 30-day deletion, guest networks excluded, intended-use policy. & Jayden, policy weeks 1--2, enforced M6 & Policy not yet drafted. \\
+4 & Because an orchestrator picks the tool, it may pick the wrong one, so a fluent answer rests on wrong rows. Technical. & 2 & 2 & 4 & Fixed prompt set, one correct tool each; a wrong tool fails the case. & Zach (test harness), weeks 3--4 & Harness stubs start weeks 1--2. \\
+5 & Because the model sounds sure, it may try to apply a patch on its own and take a service down. Technical, ethical. & 1 & 3 & 3 & Avoid: no write tool and no patch tool. Adding one is a scope change. & Zach, weeks 1--2 & Designed out. \\
+6 & Because Zeek sees only metadata on encrypted flows, an attack hidden in the payload may go unflagged, capping FR-10 and FR-12. Technical. & 3 & 2 & 6 & Say ``metadata, not content'' in the alert; host logs are the second signal; test the valid-credentials case. & Jayden (collector: Zach), M4 (weeks 7--8) & Measured: metadata alone 1 of 2, with host log 2 of 2. \\
+7 & Because no loaner is confirmed, the server may be missing at the start of IT 445, pushing M2 and M3 late. Schedule. & 2 & 2 & 4 & Loaner requested from JMU IT, confirmation due week 1; build on the laptops, which passed the tool-call and latency checks. & Elias, before week 1 & Loaner requested, not confirmed. \\
+8 & Because a log line can contain instructions, the model may be steered by text it reads, which would corrupt an answer. Technical. & 2 & 2 & 4 & Read-only tools; system prompt treats log text as data; test with a log line that tries to instruct the model. & Jayden, M6 (weeks 11--12) & No test yet; in the plan. \\
+\bottomrule
+\end{longtable}}
+\end{footnotesize}
+
+\Needspace{9\baselineskip}
+\subsection{The three we will actually watch}
+\begin{footnotesize}
+\begin{longtable}{@{}W{.17}W{.30}W{.38}W{.15}@{}}
+\toprule
+\textbf{Risk} & \textbf{We will know it is happening when} & \textbf{Plan B} & \textbf{Check by} \\
+\midrule
+\endhead
+2, wrong CVE IDs (9) & A test case contains a CVE ID not in that call's tool log. & Fail the case. Do not ship a prompt that ``usually remembers.'' If the tool returns the wrong row, fix the query, not the prose. & M2, weeks 3--4 \\
+6, TLS blind spot (6) & An injected TLS anomaly is not separable from normal HTTPS by bytes, duration, and timing. & Write the limit into the alert; use host logs for that demo; do not buy a payload-inspection product. & M4, weeks 7--8 \\
+4, wrong tool (4) & Accuracy on the stored-CVE set drops and the tool log shows a different tool than the case required. & Shrink the tool list, tighten descriptions, retest. We do not add tools to cover a routing bug. & M2, weeks 3--4 \\
+\bottomrule
+\end{longtable}
+\end{footnotesize}
+
+The hardware risk moved down after the laptop run. It comes back up if the machine we keep cannot complete a 128-token answer in M2. Then we use the laptop for the rest of the semester rather than wait on a bigger one.
+
+% =====================================================================
+\section{Ethics \& Professional Considerations}
+\owner{Jayden Smith}
+
+\textbf{Data.} The data we touch is network connection metadata from Zeek: source and destination addresses, ports, protocols, timestamps, byte counts, and sometimes a TLS server name. We also store the software list of each inventoried host, selected lines from host logs, and the text of users' questions. We do not collect packet payloads, files, keystrokes, or the contents of encrypted sessions. Addresses and software lists are still personal data when they describe a person's machine and where it talks.
+
+\textbf{Consent.} The organization that installs the system agrees: in the lab, the instructor; in the small-company story, the owner or network administrator, in writing, before the sensor is placed. Employees and students do not each opt in, so the installer must tell them the sensor is there, what it stores, and for how long. Guests and contractors are the most likely to be recorded without a chance to refuse, so guest networks stay off the monitored segment. If a guest is captured anyway, we still store metadata only and the 30-day deletion still runs.
+
+\textbf{Who sees it.} Rows live in PostgreSQL on a server the organization controls, in our build a lab machine. Only lab users we create can read logs, and a query audit records who asked what. Logs, flags, queries, and results are deleted at 30 days.
+
+\textbf{Misuse.} The ordinary misuse is an administrator reading connection logs to watch one person's browsing, or starting a disciplinary conversation from an alert that was only a flag. Metadata-only storage reduces what they can see but not the temptation. The controls are a short account list, an audit log, a short retention window, and an intended-use statement in the lab guide saying the system is for vulnerability review and teaching, not a time clock. We cannot stop a determined administrator who already has the server, but we will not build reports that sort people by sites visited.
+
+\textbf{When the system is wrong.} A false alarm trains the reader to ignore the next one, which may be real; we allow up to 10 percent of normal events to be flagged, so the alert says what was measured. A miss leaves a real flaw in place. We would rather miss than invent a CVE, because a blindly applied wrong fix can take down a business application. That is why the system recommends and a person decides, and the person who applies it is the installer, not a student whose laptop was on the segment.
+
+\textbf{IRB status.} We removed the five-person usability check, so no human participants are involved in this project and IRB review does not apply.
+
+% =====================================================================
+\section{Budget \& Resource Plan}
+\owner{Elias Hawkins}
+
+Status is as of December 16, 2026. Nothing has been ordered. The department limit is \$1,000.
+
+\begin{footnotesize}
+\begin{tabularx}{\linewidth}{@{}X c r r l l@{}}
+\toprule
+\textbf{Item} & \textbf{Qty} & \textbf{Unit cost} & \textbf{Total} & \textbf{Have, borrow, buy} & \textbf{Status} \\
+\midrule
+Loaner host with about 24 GB of unified memory (JMU IT or department), for the model, tools, and database & 1 & \$0 & \$0 & Borrow & Requested; not confirmed \\
+Student laptops: development, browser, Zeek sensor, and the fallback host & 3 & \$0 & \$0 & Have & In hand \\
+Zeek, PostgreSQL, pgvector, vLLM, llama.cpp, Docker (free software; no license fee) & --- & \$0 & \$0 & Have & Not a purchase \\
+\midrule
+\multicolumn{3}{@{}l}{\textbf{Total, including 10\% contingency}} & \textbf{\$0} & & Under \$1,000 cap \\
+\bottomrule
+\end{tabularx}
+\end{footnotesize}
+
+\textbf{How the overage was resolved.} The original request was a Mac Mini with 24~GB of unified memory at \$1,179, or \$1,296.90 with a 10 percent buffer, which was \$296.90 over the cap, with a quoted 40-day lead time. We withdrew it. The plan now is a department loaner, which retires the purchase if it arrives, with the laptops we already measured as the fallback, which costs nothing. We do not need a data-center GPU for the first version: a quantized 9B model ran on a laptop with 16~GB of VRAM. We do not yet have a loaner confirmed. Elias Hawkins has asked JMU IT, and the answer is the first item in week one. If a purchase ever becomes necessary, the pre-buffer cost must be at most \$909.09 to keep the total within the cap, and we will not spend past it.
+
+There is no cloud line: a hosted model API would be a monthly cost and a break of NFR-04. A JMU software request form for Zeek was filed with our earlier budget document, and we will confirm its decision in week one. The rest of the stack is open source with no license to approve; if a JMU image forbids one of those packages, we will file a form for it then.
+
+% =====================================================================
+\section{Team \& Section Ownership}
+\owner{Jayden Smith}
+
+We meet in EnGeo 2037 every other Monday and use iMessage day to day. The work lives in Canvas and GitHub. A missed meeting needs 24 hours' notice. A missed deadline means the three of us finish it. Disagreements that survive a discussion go to a majority vote, with dissent written down; conflict goes one-on-one first, then to the group, then by email to Dr.~Salman, the instructor, rather than to Dr.~Salib. Jake Dinh, the fourth member and resource lead, left after the project was chosen; the resource lead role now sits with Elias.
+
+\begin{small}
+\begin{longtable}{@{}W{.17}W{.30}W{.53}@{}}
+\toprule
+\textbf{Member} & \textbf{Role} & \textbf{Sections owned} \\
+\midrule
+\endhead
+Elias Hawkins & Technical lead, resource lead. Architecture, model, tools, budget; IT 445 weeks 1--6. & Problem statement. Related work (with Jayden). Requirements (with Zach). System design. Feasibility (his spike). Implementation plan, M1--M3. Risks (with Jayden). Budget. Appendices A and D. \\
+Jayden Smith & Coordinator, documentation lead. Meetings, advisor email, retention, lab guide, UI and access; weeks 11--14. & Title page, executive summary. Related work (with Elias). Feasibility (his spike). Implementation plan, M6--M7 (with Zach). Risks (with Elias). Ethics. Team. References. Appendix B. \\
+Zach Ceniccola & Quality lead. Matching and tool-routing tests, test harness, acceptance log; Zeek and log ingest, weeks 7--10. & Requirements (with Elias). Feasibility (his spike). Implementation and test plan, M4--M5 (with Jayden). Appendices C and E. \\
+\bottomrule
+\end{longtable}
+\end{small}
+
+\textbf{AI use.} We used a language model to help assemble this document from our earlier project documents and spike reports and to edit the prose so it reads as one document. The requirement IDs, technology choices, budget figures, and spike measurements come from those documents. We did not use it to invent requirements, spike results, or sources. Every design decision here is one we can defend without the document in front of us.
+
+% =====================================================================
+\begin{thebibliography}{9}
+\addcontentsline{toc}{section}{References}
+\bibitem{bleisinger}
+O. Bleisinger, M. Keil, and M. Eigner, ``Systems engineering of AI-based systems from perspective of design teams,'' \textit{Proc. Design Society}, vol.~5, pp.~2991--3000, 2025, doi: 10.1017/pds.2025.10313.
+\bibitem{alhaddad}
+O. Al~Haddad, M. Ikram, E. Ahmed, and Y. Lee, ``Prompting the priorities: A first look at evaluating LLMs for vulnerability triage and prioritization,'' arXiv:2510.18508, 2025.
+\bibitem{roytman}
+M. Roytman, ``Benchmarking LLMs on the vulnerability prioritization task,'' Empirical Security, Jul. 2025. [Online]. Available: \url{https://research.empiricalsecurity.com/research/benchmarking-llms}. Accessed: Dec. 2026.
+\bibitem{torkamani}
+M. J. Torkamani, J. Ng, N. Mehrotra, M. Chandramohan, P. Krishnan, and R. Purandare, ``Streamlining security vulnerability triage with large language models,'' arXiv:2501.18908, 2025.
+\bibitem{arifin}
+A. Arifin, H. Ahmad, Y. Zhang, and D. Goel, ``AgenticVM: Agentic AI for adaptive software vulnerability management,'' arXiv:2605.01739, 2026.
+\bibitem{amirov}
+N. Amirov, E. Huseynov, N. Aliyev, and S. Bahtiyar, ``Automated CVE triage: AI-agent framework for scalable vulnerability triaging and security automation,'' in \textit{Proc. 18th Int. Conf. Information Security and Cryptology (ISCTurkiye)}, 2025, doi: 10.1109/ISCTrkiye68593.2025.11224852.
+\bibitem{ali}
+W. A. Ali, K. N. Manasa, M. Bendechache, M. F. Aljunid, and P. Sandhya, ``A review of current machine learning approaches for anomaly detection in network traffic,'' \textit{J. Telecommun. Digit. Econ.}, vol.~8, no.~4, pp.~64--95, 2020, doi: 10.18080/jtde.v8n4.307.
+\bibitem{thakurathi}
+K. Thakurathi and M. Ansari, ``Multi-dimensional quality evaluation of open-source IDS/IPS tools: Zeek, Snort 3, and Suricata,'' M.S. thesis, Dept. Electron. Syst., Aalborg Univ., Aalborg, Denmark, Jun. 2026. [Online]. Available: \url{https://vbn.aau.dk/ws/files/840242042/Multi_Dimensional_Quality_Evaluation_of_Open_Source_IDS_IPS_Tools.pdf}. Accessed: Dec. 2026.
+\bibitem{opencve}
+OpenCVE, ``OpenCVE documentation,'' 2026. [Online]. Available: \url{https://docs.opencve.io/}. Accessed: Dec. 2026.
+\bibitem{nvd}
+National Institute of Standards and Technology, ``National Vulnerability Database.'' [Online]. Available: \url{https://nvd.nist.gov/}. Accessed: Dec. 2026.
+\end{thebibliography}
+
+\Needspace{12\baselineskip}
+\appendix
+\section*{Appendices}
+\addcontentsline{toc}{section}{Appendices}
+\noindent Owners: Appendix A and D, Elias Hawkins; B, Jayden Smith; C and E, Zach Ceniccola.
+
+\subsection*{A. Elias Hawkins, technical spike}
+Team 10, project SLB-1. Requirements touched: FR-06, NFR-01. The question, written before the runs: does our open-weight model call tools correctly and give accurate results at an acceptable response time?
+
+The pass marks were set first. Tool calls had to be valid JSON with the right arguments on at least 19 of 20 prompts. CVE identification had to be right on at least 15 of 20. All 5 latency runs had to finish in under 5 seconds.
+
+We do not have the project hardware yet, so this ran on a laptop with 16~GB of VRAM and 32~GB of RAM. The model was a quantized Qwen3.5 9B served by llama.cpp. That is a substitute for vLLM on the server, and the results below belong to llama.cpp.
+
+For tool calling, a one-tool server (an add function) was attached to llama.cpp's server. Twenty fixed prompts required that tool. Each response was logged and checked for the correct tool name and valid JSON arguments. For CVE recall, a 20-case script asked the same model, through llama serve, for the CVE ID of well-known vulnerabilities in popular software. A reply counted only if it contained the expected ID. For latency, llama-bench ran a fixed size: a 1,024-token prompt plus 128 generated tokens, repeated so that five files covered 25 samples.
+
+\begin{small}
+\begin{tabularx}{\linewidth}{@{}X l l l@{}}
+\toprule
+\textbf{Measure} & \textbf{Pass mark} & \textbf{Result} & \textbf{Pass?} \\
+\midrule
+Valid tool call and arguments & 19 of 20 & 20 of 20 & Yes \\
+Correct CVE ID from memory & 15 of 20 & 16 of 20 & Yes \\
+Latency, 1,024 + 128 tokens & 5 of 5 under 5 s & 5 of 5, worst 4.58 s, average about 4.56 s & Yes \\
+\bottomrule
+\end{tabularx}
+\end{small}
+
+Tool calling was reliable. Latency on that workload stayed under 5 seconds on every bench run. CVE recall passed the number we set and still failed the design. On several prompts the model returned a confident wrong ID, including Baron Samedit, Ghostcat, Spectre v1, and Stagefright. A wrong ID that looks real is riskier than a refusal.
+
+We are changing the design, not keeping it. The model can orchestrate and call tools. It is not the source of truth for which CVE applies. IT 445 starts by wiring CVE lookup through the database and the tools. The evidence is in the spike repository: tool-call script at \url{https://github.com/eh050/technical-spike/tree/main/mcp}, CVE script at \url{https://github.com/eh050/technical-spike/tree/main/cve}, and the bench script at \url{https://github.com/eh050/technical-spike/tree/main/runtime}.
+
+\subsection*{B. Jayden Smith, Zeek spike}
+Team 10, project SLB-1. Requirements touched: FR-09, FR-10, FR-12, NFR-02. The question, written before the runs: can Zeek logs, loaded into PostgreSQL and checked by simple SQL threshold rules, separate bad traffic from normal traffic, including one TLS case, using connection metadata?
+
+The pass marks were set first, from our acceptance targets in Section~4. At least 80\% of 5 labeled anomalies had to be flagged, with no more than 10\% false positives and no conn.log rows lost on the way to the database. In a second phase, a host log (FR-09) had to catch both of 2 attacks and wrongly flag none of 3 benign bulk transfers.
+
+The test ran on two Ubuntu VMs on a host-only network, not on project hardware. The target ran Zeek 8.0.11 with JSON logs, PostgreSQL, and a Python collector that loads conn.log and notice.log. The detection rules were plain SQL over one-minute windows: 15 or more distinct ports, 80 or more connections to one port, 4 or more uncommon ports, or one connection of 10~MB or more. The attacker VM sent about 20 minutes of normal traffic and five labeled anomalies: two nmap scans, 200 rapid connects, an uncommon-port probe, and three 50~MB HTTPS transfers (the TLS case). Zeek's default install has no scan detector, so its own notices were the baseline. Phase 2 added the web server's access log as the host log, including failed logins, and a second IP acting as a legitimate backup client. It ran 5 labeled HTTPS events: 3 benign events (two backups of three 50~MB transfers each, and one public 50~MB download) and 2 attacks (25 wrong passwords, then a login and 3 $\times$ 50~MB; and 50 wrong logins with no transfer).
+
+\begin{small}
+\begin{tabularx}{\linewidth}{@{}X l l l@{}}
+\toprule
+\textbf{Measure} & \textbf{Pass mark} & \textbf{Result} & \textbf{Pass?} \\
+\midrule
+Anomalies flagged, Zeek notices alone & 4 of 5 & 0 of 5 & No \\
+Anomalies flagged, SQL rules & 4 of 5 & 5 of 5 & Yes \\
+False positives, SQL rules & 10\% or less & 0 & Yes \\
+conn.log rows stored in database & none lost & 7,190 of 7,190 & Yes \\
+Phase 2, metadata only: attacks caught / benign flagged & 2 of 2 / 0 of 3 & 1 of 2 / 3 of 3 & No \\
+Phase 2, metadata + host log: attacks caught / benign flagged & 2 of 2 / 0 of 3 & 2 of 2 / 0 of 3 & Yes \\
+\bottomrule
+\end{tabularx}
+\end{small}
+
+Zeek was a reliable logger but not a detector: its notices flagged none of the five anomalies, while the SQL rules flagged all five with no false positives and no rows lost. The TLS case showed the limit of metadata. The ten 50~MB connections, benign and malicious, had the same TLS version and cipher and took 0.09 to 0.14 seconds, so conn.log and ssl.log fields could not tell them apart, and metadata alone flagged all 3 benign transfers. The host log's failed-login history separated them. The thresholds were set after one dry run that added an exclusion for multicast name-lookup traffic, so the result is not fully blind. It is limited: one run per phase, two VMs, attacks and thresholds designed by us, and an attacker with valid credentials and no failed logins would be missed.
+
+We are changing the design, switching to the fallback named in our risk plan. Zeek is the logger and does not block traffic. Detection is SQL threshold rules in the database, with host logs (FR-09) as a required second signal. The model explains only alerts built from fields Zeek or the host log actually wrote, and the interface says when a finding rests on metadata alone. IT 445 starts by tuning thresholds on real baseline traffic, building real host-log collectors (SSH and Windows), and testing the valid-credentials case. The evidence is in the spike repository: \url{https://github.com/tripicol/SLB1-Technical-Spike}, with the scripts in the scripts folder, the scoring output and ground truth in results.
+
+\subsection*{C. Zach Ceniccola, CVE lookup spike}
+Team 10, project SLB-1. Requirement touched: FR-01. The question, written before the runs: given a software name and version, can our CVE lookup system return the correct CVEs from its dataset?
+
+The pass marks were set first. Precision had to be at least 95\%, meaning at least 95\% of returned CVEs had to be correct. Recall had to be at least 95\%, meaning the system had to find at least 95\% of the expected CVEs. At least 9 of 10 test cases had to return the exact expected CVE list.
+
+The test ran locally on a MacBook Pro with an Apple M2 Pro processor, using Python 3.13 and Flask. Since the project hardware and full database system were not ready, a local web application and JSON dataset were used as a substitute. The dataset contained 60 CVE records: 20 for Apache HTTP Server, 20 for OpenSSL, and 20 for curl. Each record included affected software versions and version ranges. A Flask application took a software name and version as input and checked the dataset for matching CVEs. Ten test cases were created with expected CVE results. They included vulnerable versions, patched versions, and version boundary cases. The application ran all ten cases and compared its results against the expected CVE lists.
+
+\begin{small}
+\begin{tabularx}{\linewidth}{@{}X l l l@{}}
+\toprule
+\textbf{Measure} & \textbf{Pass mark} & \textbf{Result} & \textbf{Pass?} \\
+\midrule
+Precision & At least 95\% & 100\% & Yes \\
+Recall & At least 95\% & 100\% & Yes \\
+Exact test-case matches & 9 of 10 & 10 of 10 & Yes \\
+F1 score & Recorded & 100\% & Yes \\
+\bottomrule
+\end{tabularx}
+\end{small}
+
+The lookup system passed all ten test cases with no incorrect or missed CVEs. It correctly matched the expected vulnerabilities for the software versions in the dataset, including vulnerable, patched, and boundary versions. This shows that matching software names and versions against stored CVE records is a workable starting point for FR-01. However, the test only used 60 records and 10 test cases. It did not test a live CVE database, software found on real devices, or the full AI agent. The expected results were based on the version ranges in our selected dataset, so the results do not prove that every CVE record is complete or correct.
+
+We are keeping the current lookup approach. The results support using a CVE dataset and a version-matching tool as part of the project, but they do not establish whether PostgreSQL and pgvector or Qdrant is the better database choice. No additional hardware or budget is needed for this part yet. The main remaining risks are handling a larger dataset, keeping CVE records updated, and correctly identifying software versions on real devices. IT 445 starts by connecting the lookup system to the package lists reported by the software-inventory agent, testing it with software found on actual devices, and expanding the test dataset toward 500 records. The evidence is in the spike repository: \url{https://github.com/Zceniccola/cve-technical-spike}, including app.py, the combined CVE dataset, the test cases, and the benchmark screenshot.
+
+\subsection*{D. Interface contracts}
+\begin{footnotesize}
+\begin{longtable}{@{}W{.18}W{.82}@{}}
+\toprule
+\textbf{Between} & \textbf{Contract} \\
+\midrule
+\endhead
+User device and UI & Crosses: the question, then the answer. HTTPS on the private tunnel. Trigger: the user submits. Return: tool rows, the written answer, or an error. A failed login returns an error and no rows. \\
+UI and local model & Crosses: the question plus the system prompt and tool list. An HTTP request on the server, not the public internet. Return: a streamed or finished answer, or a timeout error. The prompt is logged with a timestamp. \\
+Model and tools & Crosses: one tool name and its arguments, as JSON. Return: a result object, or an error the model must show rather than fill in. A call that is not valid JSON, or names an unlisted tool, is rejected and counted as a failed call. \\
+Tools and data store & Crosses: a read for CVEs, packages, logs, or flags. SQL from the tool, JSON back to the model. Return: rows, an empty set, or an error. The store accepts connections from the tool host only. The model has no database credentials; this is the second trust boundary. \\
+Zeek and data store & Crosses: conn.log and ssl.log fields (addresses, ports, protocol, bytes, duration, timestamp, server name when present). Zeek's JSON log, loaded by a shipper we own. One way; Zeek does not read the store. \\
+Host-log collector and data store & Crosses: selected, security-relevant lines from a host's web or system log (time, host, source address, status, user where present). Loaded on a schedule by a collector with read-only access to the log. Return: a stored row or a rejected malformed line. One way; the collector cannot change the host. \\
+Software-inventory agent and data store & Crosses: host ID, package name, installed version, source. Loaded on a schedule. Return: a stored row or a rejected line. One way; the agent only lists packages and cannot install, remove, or update anything. \\
+NVD ingest and data store & Crosses: public CVE records in NVD JSON \cite{nvd}. Trigger: a schedule, not a user question. Return: an upsert count or a logged failure. This is the only process allowed a public connection, and it attaches no logs or software list to that request. \\
+\bottomrule
+\end{longtable}
+\end{footnotesize}
+
+\subsection*{E. How every requirement gets tested}
+\begin{footnotesize}
+\begin{longtable}{@{}W{.10}W{.70}W{.20}@{}}
+\toprule
+\textbf{ID} & \textbf{Test} & \textbf{When} \\
+\midrule
+\endhead
+FR-01 & Load 100 known CVE JSON files. Query each ID. Count hits. & M2 \\
+FR-02 & Replay or generate logs from 10 hosts. Confirm 10 IDs. Capture the sensor and confirm it sends no probes. & M4 \\
+FR-03 & Ten packages, five pinned old. Count recommendations. Confirm the host versions do not change. & M3 \\
+FR-04 & List every monitored host and log source during the demo and check each against the written target list. Anything else is a failed demo. & M6, re-run M7 \\
+FR-05 & Ten tunnel attempts, plus a public-address attempt that must fail. & M6 \\
+FR-06 & Twenty stored CVEs. A human marks software, description, and severity. A CVE ID absent from the tool log fails the case. & M2 \\
+FR-07 & Ten CVEs with a fix in the record. A human marks the step relevant or not. & M3 \\
+FR-08 & Harness counts flows for 10 minutes. Compare to stored Zeek rows. & M4 \\
+FR-09 & One hundred log lines, 20 marked. Count overlaps. & M4 \\
+FR-10 & One hundred events, 20 marked abnormal. Count flags. Separate run for NFR-02 with 100 normal events. & M5 \\
+FR-11 & Five programs with no CVE. Check that the note says so and does not invent an ID. & M7, if time remains \\
+FR-12 & Inject 10 flagged events. Measure time from flag row to UI. & M5 \\
+NFR-01 & Time 10 lookups of 500 records. Separately time 10 model answers and confirm rows render first. & M2 \\
+NFR-02 & Of 100 normal events, count flags (at most 10). & M5 \\
+NFR-03 & Script five missing sessions and five bad passwords. & M6 \\
+Risk 8 & Put a log line that tries to instruct the model into the log store; the answer must treat it as data and the tool log must show no new tool call. & M6 \\
+Sec.~9 controls & Confirm role-based access, the query audit record, and that a row older than 30 days is deleted by the retention job. & M6 \\
+NFR-04 & Packet capture on the model host during 10 queries, and again during one ingest. & M2, M7 \\
+NFR-05 & Ten test alerts scored by the team against a four-point checklist (host, reason, metadata-only note, next step). No outside participants. & M6 \\
+NFR-06 & Health check across 5 hours. & M7 \\
+NFR-07 & One recruit, a timer, the guide, a clean machine. & M7 \\
+\bottomrule
+\end{longtable}
+\end{footnotesize}
+
+\end{document}
